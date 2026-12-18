@@ -23,7 +23,23 @@ import {
   ExternalLink,
   RotateCcw,
   Plus,
+  BookOpen,
+  Brain,
+  Compass,
+  Eye,
+  Flame,
+  FlaskConical,
+  GitBranch,
+  HelpCircle,
+  Landmark,
+  Lightbulb,
+  Scale,
+  ScrollText,
+  Sparkles,
+  Sun,
+  type LucideIcon,
 } from "lucide-react";
+import LobbyFilosofia from "./components/LobbyFilosofia";
 
 interface NodoCurso {
   id: string;
@@ -90,29 +106,74 @@ interface NodoArbolData extends Record<string, unknown> {
 
 type NodoArbolFlow = Node<NodoArbolData, "medallon">;
 
-const SIMBOLOS_NODO: Record<string, string> = {
-  log_01: "Α",
-  log_02: "Λ",
-  log_03: "Σ",
-  epi_01: "Ε",
-  epi_02: "Ν",
-  epi_03: "Φ",
-  met_01: "Ω",
-  met_02: "Δ",
-  met_03: "Ψ",
-  eti_01: "Θ",
-  eti_02: "Η",
-  eti_03: "Κ",
-  pol_01: "Π",
-  pol_02: "Ρ",
-  est_01: "Χ",
+/* ---------------- PASO 1: DICCIONARIO DE ÍCONOS LUCIDE ---------------- */
+const ICONO_POR_RAMA: Record<string, LucideIcon> = {
+  tronco: Landmark,
+  epistemologia: FlaskConical,
+  etica: Compass,
+  politica: Scale,
+  ser_mente: Brain,
+  existencia: Flame,
+  estetica: Sparkles,
 };
+
+function obtenerIconoNodo(nodo: NodoMaestro): LucideIcon {
+  const t = nodo.titulo.toLowerCase();
+
+  if (t.includes("popper") || t.includes("kuhn") || t.includes("ciencia") || t.includes("paradigma")) {
+    return FlaskConical;
+  }
+  if (t.includes("conocimiento") || t.includes("escepticismo") || t.includes("razón")) {
+    return Lightbulb;
+  }
+  if (t.includes("kant") || t.includes("hegel") || t.includes("dialéctica")) {
+    return GitBranch;
+  }
+  if (t.includes("descartes") || t.includes("duda") || t.includes("edad media")) {
+    return ScrollText;
+  }
+  if (t.includes("mente") || t.includes("habitación china") || t.includes("conciencia") || t.includes("identidad")) {
+    return Brain;
+  }
+  if (t.includes("lenguaje") || t.includes("wittgenstein") || t.includes("ontología")) {
+    return BookOpen;
+  }
+  if (t.includes("marx") || t.includes("poder") || t.includes("justicia") || t.includes("maquiavelo") || t.includes("contrato")) {
+    return Scale;
+  }
+  if (t.includes("arendt") || t.includes("totalitarismo") || t.includes("foucault") || t.includes("biopoder")) {
+    return Eye;
+  }
+  if (t.includes("existencia") || t.includes("nietzsche") || t.includes("schopenhauer") || t.includes("camus") || t.includes("kierkegaard") || t.includes("heidegger")) {
+    return Flame;
+  }
+  if (t.includes("ética") || t.includes("moral") || t.includes("bien") || t.includes("epicuro") || t.includes("estoicismo")) {
+    return Compass;
+  }
+  if (t.includes("spinoza") || t.includes("naturaleza") || t.includes("libertad")) {
+    return Sun;
+  }
+  if (t.includes("estética") || t.includes("belleza") || t.includes("sublime")) {
+    return Sparkles;
+  }
+
+  return ICONO_POR_RAMA[nodo.rama] || HelpCircle;
+}
+
+/* ---------------- PASO 2: TÍTULO CORTO Y CLARO ---------------- */
+function obtenerTituloCorto(titulo: string): string {
+  const sinSubtitulo = titulo.includes(":") ? titulo.split(":")[0] : titulo;
+  const limpio = sinSubtitulo.replace(/\s*\([^)]*\)/g, "").trim();
+
+  if (limpio.length <= 28) return limpio;
+  return `${limpio.slice(0, 26).trim()}…`;
+}
 
 const ASIGNATURAS = [
   {
     id: "filosofia",
     nombre: "Filosofía",
-    subtitulo: "15 lecciones · Nivel 1",
+    subtitulo: "45 nodos · Nivel 1",
     activa: true,
     gradiente: "from-[#d9c3a0] via-[#b89566] to-[#6e4c2a]",
     texto: "text-[#2c1a0b]",
@@ -179,15 +240,17 @@ const ASIGNATURAS = [
 
 function MedallonNodo({ data }: { data: NodoArbolData }) {
   const { nodo, colorRama, alAbrir } = data;
-  const simbolo = SIMBOLOS_NODO[nodo.id] || nodo.titulo.charAt(0).toUpperCase();
+  const Icono = obtenerIconoNodo(nodo);
+  const tituloCorto = obtenerTituloCorto(nodo.titulo);
+
   const medidas = {
-    XL: { medallon: "h-24 w-24 border-[5px]", simbolo: "text-4xl", titulo: "text-xs" },
-    L: { medallon: "h-[4.5rem] w-[4.5rem] border-[3px]", simbolo: "text-3xl", titulo: "text-[11px]" },
-    S: { medallon: "h-14 w-14 border-2", simbolo: "text-2xl", titulo: "text-[10px]" },
+    XL: { medallon: "h-24 w-24 border-[5px]", icono: "h-10 w-10", titulo: "text-[13px]" },
+    L: { medallon: "h-[4.75rem] w-[4.75rem] border-[3.5px]", icono: "h-8 w-8", titulo: "text-[12px]" },
+    S: { medallon: "h-14 w-14 border-[2.5px]", icono: "h-6 w-6", titulo: "text-[11px]" },
   }[nodo.tamano];
 
   return (
-    <div className="flex w-[160px] select-none flex-col items-center text-center">
+    <div className="flex w-[174px] select-none flex-col items-center text-center">
       <Handle
         type="target"
         position={Position.Bottom}
@@ -196,24 +259,35 @@ function MedallonNodo({ data }: { data: NodoArbolData }) {
       <button
         type="button"
         onClick={alAbrir}
+        title={nodo.titulo}
         aria-label={`Abrir ${nodo.titulo}`}
-        className="group flex flex-col items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3c2614]"
+        className="group flex flex-col items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e6c999]"
       >
         <span
-          className={`flex items-center justify-center rounded-full border bg-[#f4e7cb] text-[#3d2511] shadow-[0_6px_18px_rgba(45,28,12,0.3)] transition-transform duration-200 group-hover:scale-105 ${medidas.medallon} ${medidas.simbolo} ${nodo.tamano === "XL" ? "!border-[#c9963b]" : ""}`}
-          style={{ borderColor: nodo.tamano === "XL" ? undefined : colorRama }}
+          className={`flex items-center justify-center rounded-full bg-[#2b1c10]/95 text-[#f6e8c8] shadow-[0_8px_22px_rgba(0,0,0,0.45)] transition-all duration-200 group-hover:scale-105 group-hover:bg-[#3a2616] ${medidas.medallon}`}
+          style={{
+            borderColor: nodo.tamano === "XL" ? "#d4af37" : colorRama,
+            boxShadow: `0 0 18px ${colorRama}33, 0 8px 20px rgba(0,0,0,0.45)`,
+          }}
         >
-          <span style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}>{simbolo}</span>
+          <Icono
+            className={`${medidas.icono} stroke-[1.7] transition-transform duration-200 group-hover:scale-110`}
+            style={{ color: nodo.tamano === "XL" ? "#f4d36e" : colorRama }}
+          />
         </span>
-        <span className="mt-2 w-full rounded-md border border-[#b49060]/70 bg-[#3c2614]/95 px-2 py-1.5 shadow-md">
-          <span className="block truncate text-[9px] font-semibold uppercase text-[#e6c999]">
-            {nodo.rama.replaceAll("_", " ")}
-          </span>
+
+        <span className="mt-2.5 w-full rounded-lg border border-[#b49060]/45 bg-[#22160c]/92 px-2.5 py-1.5 shadow-lg backdrop-blur-xs transition-colors group-hover:border-[#d4af37]/80">
           <span
-            className={`mt-0.5 block leading-tight text-[#fbf3e4] ${medidas.titulo}`}
+            className={`block font-semibold leading-snug text-[#fbf3e4] ${medidas.titulo}`}
             style={{ fontFamily: "var(--font-lora), Georgia, serif" }}
           >
-            {nodo.titulo}
+            {tituloCorto}
+          </span>
+          <span
+            className="mt-0.5 block truncate text-[9px] font-medium uppercase tracking-[0.12em] opacity-85"
+            style={{ color: colorRama }}
+          >
+            {nodo.rama.replaceAll("_", " ")}
           </span>
         </span>
       </button>
@@ -231,8 +305,9 @@ const nodeTypes = { medallon: MedallonNodo };
 export default function Home() {
   const [curso, setCurso] = useState<CursoData | null>(null);
   const [cursoTanda1, setCursoTanda1] = useState<CursoTanda1Data | null>(null);
+  const [cursoTanda2, setCursoTanda2] = useState<CursoTanda1Data | null>(null);
   const [grafo, setGrafo] = useState<GrafoData | null>(null);
-  const [vista, setVista] = useState<"portada" | "menu" | "filosofia">("portada");
+  const [vista, setVista] = useState<"portada" | "menu" | "lobby-filosofia" | "filosofia">("portada");
   const [completados, setCompletados] = useState<string[]>(() => {
     if (typeof window === "undefined") return [];
     try {
@@ -259,11 +334,15 @@ export default function Home() {
       .then((d: CursoTanda1Data) => setCursoTanda1(d))
       .catch((err) => console.error("Error cargando curso_filosofia_v2_tanda1.json:", err));
 
+    fetch("/datos/curso_filosofia_v2_tanda2.json")
+      .then((r) => r.json())
+      .then((d: CursoTanda1Data) => setCursoTanda2(d))
+      .catch((err) => console.error("Error cargando curso_filosofia_v2_tanda2.json:", err));
+
     fetch("/datos/grafo_filosofia_v2.json")
       .then((r) => r.json())
       .then((d: GrafoData) => setGrafo(d))
       .catch((err) => console.error("Error cargando grafo_filosofia_v2.json:", err));
-
   }, []);
 
   const alternarCompletado = (id: string) => {
@@ -330,8 +409,26 @@ export default function Home() {
     return { flowNodes: nodes, flowEdges: edges };
   }, [grafo, mostrarPuentes]);
 
+  /* Prioridad de carga: 1° tanda2 -> 2° tanda1 -> 3° curso_filosofia_n1.json -> Próximamente */
   const leccionesNodo: NodoCurso[] = nodoActivo
     ? (() => {
+        const leccionTanda2 = cursoTanda2?.nodos.find((leccion) => leccion.id === nodoActivo.id);
+        if (leccionTanda2) {
+          return [{
+            id: leccionTanda2.id,
+            titulo: leccionTanda2.titulo,
+            rama: nodoActivo.rama,
+            nivel: Number(leccionTanda2.nivel.replace("N", "")) || 1,
+            prerequisitos: [],
+            fuentes_base: leccionTanda2.fuentes_url,
+            estado_auditoria: leccionTanda2.estado_auditoria,
+            observaciones_auditor: [leccionTanda2.observaciones_auditor],
+            fuente_url: leccionTanda2.fuentes_url[0] || "",
+            caracteres_fuente: leccionTanda2.caracteres_fuente,
+            contenido_markdown: leccionTanda2.contenido_md,
+          }];
+        }
+
         const leccionTanda1 = cursoTanda1?.nodos.find((leccion) => leccion.id === nodoActivo.id);
         if (leccionTanda1) {
           return [{
@@ -348,20 +445,29 @@ export default function Home() {
             contenido_markdown: leccionTanda1.contenido_md,
           }];
         }
+
         return nodoActivo.legacy_ids
           .map((id) => curso?.nodos.find((nodo) => nodo.id === id))
           .filter((nodo): nodo is NodoCurso => nodo !== undefined);
       })()
     : [];
+
   const leccionActiva =
     leccionesNodo.find((leccion) => leccion.id === leccionSeleccionadaId) || leccionesNodo[0];
   const ramaActiva = nodoActivo
     ? grafo?.ramas.find((rama) => rama.id === nodoActivo.rama)?.nombre || nodoActivo.rama
     : "";
+
   const nodosConLeccionActiva = grafo?.nodos.filter((nodo) =>
+    cursoTanda2?.nodos.some((leccion) => leccion.id === nodo.id) ||
     cursoTanda1?.nodos.some((leccion) => leccion.id === nodo.id) ||
     nodo.legacy_ids.some((id) => curso?.nodos.some((leccion) => leccion.id === id)),
   ).length || 0;
+
+  const totalLeccionesDisponibles =
+    (curso?.nodos.length || 15) +
+    (cursoTanda1?.nodos.length || 8) +
+    (cursoTanda2?.nodos.length || 8);
 
   /* ---------------- PANTALLA 1: PORTADA CÓSMICA ---------------- */
   if (vista === "portada") {
@@ -430,7 +536,7 @@ export default function Home() {
             {ASIGNATURAS.map((asig) => (
               <div
                 key={asig.id}
-                onClick={() => asig.activa && setVista("filosofia")}
+                onClick={() => asig.activa && setVista("lobby-filosofia")}
                 className={`group relative h-80 rounded-[28px] overflow-hidden p-7 flex flex-col justify-between transition-all duration-500 ease-out bg-gradient-to-br ${asig.gradiente} ${asig.texto} shadow-[0_8px_30px_rgba(0,0,0,0.08)] hover:shadow-[0_24px_48px_rgba(0,0,0,0.18)] hover:scale-[1.035] ${
                   asig.activa ? "cursor-pointer" : "cursor-default opacity-90 hover:opacity-100"
                 }`}
@@ -481,17 +587,27 @@ export default function Home() {
     );
   }
 
+  /* ---------------- PANTALLA 2.5: LOBBY DE FILOSOFÍA ---------------- */
+  if (vista === "lobby-filosofia") {
+    return (
+      <LobbyFilosofia
+        onSelectN1={() => setVista("filosofia")}
+        onVolverAsignaturas={() => setVista("menu")}
+      />
+    );
+  }
+
   /* ---------------- PANTALLA 3: ÁRBOL MAESTRO DE FILOSOFÍA ---------------- */
   return (
     <div className="min-h-screen flex flex-col mapa-rustico text-[#2c1a0b]">
       <header className="px-6 py-3.5 bg-[#3c2614]/95 text-[#f7ecd6] border-b-2 border-[#8c6438] flex items-center justify-between shadow-lg z-20">
         <div className="flex items-center gap-4">
           <button
-            onClick={() => setVista("menu")}
+            onClick={() => setVista("lobby-filosofia")}
             className="flex items-center gap-1.5 text-sm font-medium text-[#e6c999] hover:text-white transition"
           >
             <ArrowLeft className="w-4 h-4" />
-            Asignaturas
+            Claro de Filosofía
           </button>
           <div className="h-5 w-px bg-[#8c6438]/60" />
           <div>
@@ -502,7 +618,7 @@ export default function Home() {
               Filosofía · Árbol maestro
             </h1>
             <p className="text-[11px] text-[#d6be96] mt-0.5">
-              {nodosConLeccionActiva} / {grafo?.nodos.length || 45} nodos con lección activa · {completados.length} / {(curso?.nodos.length || 15) + (cursoTanda1?.nodos.length || 8)} lecciones completadas
+              {nodosConLeccionActiva} / {grafo?.nodos.length || 45} nodos con lección activa · {completados.length} / {totalLeccionesDisponibles} lecciones completadas
             </p>
           </div>
         </div>
@@ -520,7 +636,7 @@ export default function Home() {
       </header>
 
       <main className="w-full relative" style={{ height: "calc(100vh - 64px)" }}>
-        {!curso || !cursoTanda1 || !grafo ? (
+        {!curso || !cursoTanda1 || !cursoTanda2 || !grafo ? (
           <div className="h-full flex items-center justify-center text-[#3c2614] font-serif text-lg">
             Cargando pergaminos...
           </div>
