@@ -17,7 +17,7 @@ import {
   ChevronUp,
   Lock,
   Check,
-  BookOpen,
+  Link2,
   X,
   ArrowLeft,
   ExternalLink,
@@ -45,23 +45,34 @@ interface CursoData {
   nodos: NodoCurso[];
 }
 
-const COLORES_RAMA: Record<string, string> = {
-  logica: "#8c5a2b",
-  epistemologia: "#4a6b48",
-  metafisica: "#7d4b63",
-  etica: "#5c4a72",
-  politica: "#8f3c33",
-  estetica: "#a8762c",
-};
+interface NodoMaestro {
+  id: string;
+  titulo: string;
+  rama: string;
+  nivel?: number;
+  tamano: "XL" | "L" | "S";
+  posicion: { x: number; y: number };
+  prerequisitos: string[];
+  conexiones_secundarias: string[];
+  niveles_disponibles: string[];
+  legacy_ids: string[];
+  estado_contenido_n1: string;
+  fuentes_verificadas?: string[];
+}
 
-const NOMBRES_RAMA: Record<string, string> = {
-  logica: "Lógica",
-  epistemologia: "Epistemología",
-  metafisica: "Metafísica",
-  etica: "Ética",
-  politica: "Política",
-  estetica: "Estética",
-};
+interface GrafoData {
+  titulo: string;
+  ramas: { id: string; nombre: string; color: string }[];
+  nodos: NodoMaestro[];
+}
+
+interface NodoArbolData extends Record<string, unknown> {
+  nodo: NodoMaestro;
+  colorRama: string;
+  alAbrir: () => void;
+}
+
+type NodoArbolFlow = Node<NodoArbolData, "medallon">;
 
 const SIMBOLOS_NODO: Record<string, string> = {
   log_01: "Α",
@@ -150,79 +161,50 @@ const ASIGNATURAS = [
   },
 ];
 
-function MedallonNodo({
-  data,
-}: {
-  data: {
-    nodo: NodoCurso;
-    estado: "bloqueado" | "disponible" | "completado";
-    alAbrir: () => void;
-  };
-}) {
-  const { nodo, estado, alAbrir } = data;
-  const colorRama = COLORES_RAMA[nodo.rama.toLowerCase()] || "#6e4c2a";
+function MedallonNodo({ data }: { data: NodoArbolData }) {
+  const { nodo, colorRama, alAbrir } = data;
   const simbolo = SIMBOLOS_NODO[nodo.id] || nodo.titulo.charAt(0).toUpperCase();
-
-  const anilloClase =
-    estado === "completado"
-      ? "border-emerald-700 bg-[#e6edd9] text-emerald-900 shadow-lg"
-      : estado === "disponible"
-      ? "border-[#b47a28] bg-[#f4e7cb] text-[#3d2511] nodo-pulso hover:scale-110"
-      : "border-[#7a6b58] bg-[#bfb39d] text-[#5c5143] opacity-80";
+  const medidas = {
+    XL: { medallon: "h-24 w-24 border-[5px]", simbolo: "text-4xl", titulo: "text-xs" },
+    L: { medallon: "h-[4.5rem] w-[4.5rem] border-[3px]", simbolo: "text-3xl", titulo: "text-[11px]" },
+    S: { medallon: "h-14 w-14 border-2", simbolo: "text-2xl", titulo: "text-[10px]" },
+  }[nodo.tamano];
 
   return (
-    <div
-      onClick={alAbrir}
-      className="flex flex-col items-center cursor-pointer group select-none w-44"
-    >
+    <div className="flex w-[160px] select-none flex-col items-center text-center">
       <Handle
         type="target"
-        position={Position.Top}
-        className="!bg-[#5c3d22] !border-[#e6d5b8] !w-2.5 !h-2.5"
+        position={Position.Bottom}
+        className="!h-2 !w-2 !border-[#f4e7cb] !bg-[#6b5035]"
       />
-      <div
-        className={`relative w-20 h-20 rounded-full border-4 flex items-center justify-center transition-transform duration-300 ${anilloClase}`}
+      <button
+        type="button"
+        onClick={alAbrir}
+        aria-label={`Abrir ${nodo.titulo}`}
+        className="group flex flex-col items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3c2614]"
       >
         <span
-          className="text-3xl font-bold"
-          style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
+          className={`flex items-center justify-center rounded-full border bg-[#f4e7cb] text-[#3d2511] shadow-[0_6px_18px_rgba(45,28,12,0.3)] transition-transform duration-200 group-hover:scale-105 ${medidas.medallon} ${medidas.simbolo} ${nodo.tamano === "XL" ? "!border-[#c9963b]" : ""}`}
+          style={{ borderColor: nodo.tamano === "XL" ? undefined : colorRama }}
         >
-          {simbolo}
+          <span style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}>{simbolo}</span>
         </span>
-
-        <span
-          className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full border-2 border-[#f4e7cb] flex items-center justify-center shadow"
-          style={{
-            backgroundColor:
-              estado === "completado"
-                ? "#2f6f44"
-                : estado === "disponible"
-                ? colorRama
-                : "#6b5f50",
-          }}
-        >
-          {estado === "completado" && <Check className="w-3.5 h-3.5 text-white" />}
-          {estado === "disponible" && <BookOpen className="w-3.5 h-3.5 text-white" />}
-          {estado === "bloqueado" && <Lock className="w-3.5 h-3.5 text-stone-200" />}
+        <span className="mt-2 w-full rounded-md border border-[#b49060]/70 bg-[#3c2614]/95 px-2 py-1.5 shadow-md">
+          <span className="block truncate text-[9px] font-semibold uppercase text-[#e6c999]">
+            {nodo.rama.replaceAll("_", " ")}
+          </span>
+          <span
+            className={`mt-0.5 block leading-tight text-[#fbf3e4] ${medidas.titulo}`}
+            style={{ fontFamily: "var(--font-lora), Georgia, serif" }}
+          >
+            {nodo.titulo}
+          </span>
         </span>
-      </div>
-
-      <div className="mt-2.5 px-3 py-1 rounded-md bg-[#3c2614]/90 border border-[#b49060]/60 shadow-md text-center transition-transform duration-200 group-hover:scale-105">
-        <div className="text-[9px] uppercase tracking-[0.16em] text-[#e6c999] font-semibold">
-          {NOMBRES_RAMA[nodo.rama.toLowerCase()] || nodo.rama}
-        </div>
-        <div
-          className="text-xs font-semibold text-[#fbf3e4] leading-tight mt-0.5"
-          style={{ fontFamily: "var(--font-lora), Georgia, serif" }}
-        >
-          {nodo.titulo}
-        </div>
-      </div>
-
+      </button>
       <Handle
         type="source"
-        position={Position.Bottom}
-        className="!bg-[#5c3d22] !border-[#e6d5b8] !w-2.5 !h-2.5"
+        position={Position.Top}
+        className="!h-2 !w-2 !border-[#f4e7cb] !bg-[#6b5035]"
       />
     </div>
   );
@@ -232,10 +214,22 @@ const nodeTypes = { medallon: MedallonNodo };
 
 export default function Home() {
   const [curso, setCurso] = useState<CursoData | null>(null);
+  const [grafo, setGrafo] = useState<GrafoData | null>(null);
   const [vista, setVista] = useState<"portada" | "menu" | "filosofia">("portada");
-  const [completados, setCompletados] = useState<string[]>([]);
-  const [nodoActivo, setNodoActivo] = useState<NodoCurso | null>(null);
+  const [completados, setCompletados] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const guardado = window.localStorage.getItem("tutor_filosofia_completados");
+      const valores: unknown = guardado ? JSON.parse(guardado) : [];
+      return Array.isArray(valores) ? valores.filter((valor): valor is string => typeof valor === "string") : [];
+    } catch {
+      return [];
+    }
+  });
+  const [nodoActivo, setNodoActivo] = useState<NodoMaestro | null>(null);
+  const [leccionSeleccionadaId, setLeccionSeleccionadaId] = useState("");
   const [mostrarAuditoria, setMostrarAuditoria] = useState(false);
+  const [mostrarPuentes, setMostrarPuentes] = useState(false);
 
   useEffect(() => {
     fetch("/datos/curso_filosofia_n1.json")
@@ -243,12 +237,11 @@ export default function Home() {
       .then((d: CursoData) => setCurso(d))
       .catch((err) => console.error("Error cargando curso_filosofia_n1.json:", err));
 
-    const guardado = localStorage.getItem("tutor_filosofia_completados");
-    if (guardado) {
-      try {
-        setCompletados(JSON.parse(guardado));
-      } catch {}
-    }
+    fetch("/datos/grafo_filosofia_v2.json")
+      .then((r) => r.json())
+      .then((d: GrafoData) => setGrafo(d))
+      .catch((err) => console.error("Error cargando grafo_filosofia_v2.json:", err));
+
   }, []);
 
   const alternarCompletado = (id: string) => {
@@ -264,62 +257,67 @@ export default function Home() {
     localStorage.removeItem("tutor_filosofia_completados");
   };
 
-  const getEstadoNodo = (n: NodoCurso): "bloqueado" | "disponible" | "completado" => {
-    if (completados.includes(n.id)) return "completado";
-    const ok = (n.prerequisitos || []).every((p) => completados.includes(p));
-    return ok ? "disponible" : "bloqueado";
-  };
-
   const { flowNodes, flowEdges } = useMemo(() => {
-    if (!curso) return { flowNodes: [] as Node[], flowEdges: [] as Edge[] };
+    if (!grafo) return { flowNodes: [] as NodoArbolFlow[], flowEdges: [] as Edge[] };
 
-    const porRama: Record<string, NodoCurso[]> = {};
-    curso.nodos.forEach((n) => {
-      const r = n.rama.toLowerCase();
-      if (!porRama[r]) porRama[r] = [];
-      porRama[r].push(n);
-    });
-
-    const ramas = Object.keys(porRama);
-    const nodes: Node[] = [];
+    const ids = new Set(grafo.nodos.map((n) => n.id));
+    const nodes: NodoArbolFlow[] = [];
     const edges: Edge[] = [];
 
-    ramas.forEach((rama, colIdx) => {
-      porRama[rama].forEach((n, rowIdx) => {
-        const estado = getEstadoNodo(n);
-        nodes.push({
-          id: n.id,
-          type: "medallon",
-          position: { x: colIdx * 230, y: rowIdx * 200 },
-          data: {
-            nodo: n,
-            estado,
-            alAbrir: () => {
-              setNodoActivo(n);
-              setMostrarAuditoria(false);
-            },
+    grafo.nodos.forEach((nodo) => {
+      nodes.push({
+        id: nodo.id,
+        type: "medallon",
+        position: nodo.posicion,
+        data: {
+          nodo,
+          colorRama: grafo.ramas.find((rama) => rama.id === nodo.rama)?.color || "#8c6438",
+          alAbrir: () => {
+            setNodoActivo(nodo);
+            setLeccionSeleccionadaId(nodo.legacy_ids[0] || "");
+            setMostrarAuditoria(false);
           },
-        });
+        },
+      });
 
-        (n.prerequisitos || []).forEach((pre) => {
-          const desbloqueado = completados.includes(pre);
-          edges.push({
-            id: `${pre}->${n.id}`,
-            source: pre,
-            target: n.id,
-            animated: desbloqueado && estado !== "completado",
-            style: {
-              stroke: desbloqueado ? "#2f6f44" : "#6b5035",
-              strokeWidth: desbloqueado ? 3 : 2,
-              strokeDasharray: desbloqueado ? undefined : "6 5",
-            },
-          });
+      nodo.prerequisitos.filter((id) => ids.has(id)).forEach((prerequisito) => {
+        edges.push({
+          id: `prerequisito:${prerequisito}->${nodo.id}`,
+          source: prerequisito,
+          target: nodo.id,
+          type: "default",
+          style: { stroke: "#765b39", strokeWidth: 1.8, opacity: 0.72 },
+          interactionWidth: 12,
         });
       });
+
+      if (mostrarPuentes) {
+        nodo.conexiones_secundarias.filter((id) => ids.has(id)).forEach((conectado) => {
+          edges.push({
+            id: `puente:${nodo.id}->${conectado}`,
+            source: nodo.id,
+            target: conectado,
+            type: "default",
+            style: { stroke: "#71816b", strokeWidth: 1.5, strokeDasharray: "4 7", opacity: 0.68 },
+            interactionWidth: 12,
+          });
+        });
+      }
     });
 
     return { flowNodes: nodes, flowEdges: edges };
-  }, [curso, completados]);
+  }, [grafo, mostrarPuentes]);
+
+  const leccionesNodo = nodoActivo
+    ? nodoActivo.legacy_ids
+        .map((id) => curso?.nodos.find((nodo) => nodo.id === id))
+        .filter((nodo): nodo is NodoCurso => nodo !== undefined)
+    : [];
+  const leccionActiva =
+    leccionesNodo.find((leccion) => leccion.id === leccionSeleccionadaId) || leccionesNodo[0];
+  const ramaActiva = nodoActivo
+    ? grafo?.ramas.find((rama) => rama.id === nodoActivo.rama)?.nombre || nodoActivo.rama
+    : "";
 
   /* ---------------- PANTALLA 1: PORTADA CÓSMICA ---------------- */
   if (vista === "portada") {
@@ -439,7 +437,7 @@ export default function Home() {
     );
   }
 
-  /* ---------------- PANTALLA 3: ÁRBOL RÚSTICO DE FILOSOFÍA ---------------- */
+  /* ---------------- PANTALLA 3: ÁRBOL MAESTRO DE FILOSOFÍA ---------------- */
   return (
     <div className="min-h-screen flex flex-col mapa-rustico text-[#2c1a0b]">
       <header className="px-6 py-3.5 bg-[#3c2614]/95 text-[#f7ecd6] border-b-2 border-[#8c6438] flex items-center justify-between shadow-lg z-20">
@@ -457,10 +455,10 @@ export default function Home() {
               className="text-xl font-bold tracking-wide leading-none"
               style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
             >
-              Filosofía · Nivel 1
+              Filosofía · Árbol maestro
             </h1>
             <p className="text-[11px] text-[#d6be96] mt-0.5">
-              {completados.length} / {curso?.nodos.length || 15} nodos conquistados
+              {grafo?.nodos.length || 45} nodos · {completados.length} / {curso?.nodos.length || 15} lecciones completadas
             </p>
           </div>
         </div>
@@ -478,29 +476,40 @@ export default function Home() {
       </header>
 
       <main className="w-full relative" style={{ height: "calc(100vh - 64px)" }}>
-        {!curso ? (
+        {!curso || !grafo ? (
           <div className="h-full flex items-center justify-center text-[#3c2614] font-serif text-lg">
             Cargando pergaminos...
           </div>
         ) : (
-          <ReactFlow
-            nodes={flowNodes}
-            edges={flowEdges}
-            nodeTypes={nodeTypes}
-            fitView
-          >
-            <Controls className="!bg-[#f4e7cb] !border-[#8c6438] !text-[#3c2614]" />
-            <MiniMap
-              nodeColor={(n) => {
-                const d = n.data as { estado: string };
-                if (d.estado === "completado") return "#2f6f44";
-                if (d.estado === "disponible") return "#b47a28";
-                return "#7a6b58";
-              }}
-              maskColor="rgba(60, 38, 20, 0.35)"
-              className="!bg-[#e6d5b8] !border-[#8c6438]"
-            />
-          </ReactFlow>
+          <>
+            <button
+              type="button"
+              onClick={() => setMostrarPuentes((visible) => !visible)}
+              aria-pressed={mostrarPuentes}
+              className={`absolute right-4 top-4 z-10 inline-flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium shadow-sm transition ${
+                mostrarPuentes
+                  ? "border-[#66785e] bg-[#edf0e7] text-[#344231]"
+                  : "border-[#9d805c]/70 bg-[#f4e7cb]/90 text-[#5c3d22] hover:bg-[#fff8e9]"
+              }`}
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              Mostrar puentes conceptuales
+            </button>
+            <ReactFlow
+              nodes={flowNodes}
+              edges={flowEdges}
+              nodeTypes={nodeTypes}
+              fitView
+              fitViewOptions={{ padding: 0.16 }}
+            >
+              <Controls className="!bg-[#f4e7cb] !border-[#8c6438] !text-[#3c2614]" />
+              <MiniMap
+                nodeColor={(node) => (node.data as NodoArbolData).colorRama}
+                maskColor="rgba(60, 38, 20, 0.35)"
+                className="!bg-[#e6d5b8] !border-[#8c6438]"
+              />
+            </ReactFlow>
+          </>
         )}
       </main>
 
@@ -511,15 +520,12 @@ export default function Home() {
               <div>
                 <span
                   className="text-[10px] font-bold uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-full text-white"
-                  style={{
-                    backgroundColor:
-                      COLORES_RAMA[nodoActivo.rama.toLowerCase()] || "#6e4c2a",
-                  }}
+                  style={{ backgroundColor: grafo?.ramas.find((rama) => rama.id === nodoActivo.rama)?.color || "#6e4c2a" }}
                 >
-                  {NOMBRES_RAMA[nodoActivo.rama.toLowerCase()] || nodoActivo.rama}
+                  {ramaActiva}
                 </span>
                 <h2
-                  className="text-3xl font-bold text-[#2c1a0b] mt-2 leading-tight"
+                  className="mt-2 text-3xl font-bold leading-tight text-[#2c1a0b]"
                   style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
                 >
                   {nodoActivo.titulo}
@@ -527,64 +533,138 @@ export default function Home() {
               </div>
               <button
                 onClick={() => setNodoActivo(null)}
-                className="p-2 rounded-full text-[#5c3d22] hover:bg-[#e2d0ad] transition"
+                aria-label="Cerrar lector"
+                className="rounded-full p-2 text-[#5c3d22] transition hover:bg-[#e2d0ad]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-7 py-6 space-y-6">
-              <article
-                className="capitular-lector space-y-4 text-[15.5px] leading-relaxed text-[#2f2012] [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-[#5c3a1e] [&_h2]:pt-5 [&_h2]:border-t [&_h2]:border-[#e0cfa9] [&_blockquote]:border-l-4 [&_blockquote]:border-[#b47a28] [&_blockquote]:bg-[#f2e6cb] [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_blockquote]:rounded-r-lg [&_blockquote]:italic [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_strong]:text-[#1f1308]"
-                style={{ fontFamily: "var(--font-lora), Georgia, serif" }}
-              >
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {nodoActivo.contenido_markdown}
-                </ReactMarkdown>
-              </article>
+            <div className="flex-1 space-y-6 overflow-y-auto px-7 py-6">
+              {leccionesNodo.length > 1 && (
+                <div className="flex flex-wrap gap-2 border-b border-[#d6c29f] pb-3" role="tablist" aria-label="Lecciones del nodo">
+                  {leccionesNodo.map((leccion) => (
+                    <button
+                      key={leccion.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={leccion.id === (leccionActiva?.id || "")}
+                      onClick={() => {
+                        setLeccionSeleccionadaId(leccion.id);
+                        setMostrarAuditoria(false);
+                      }}
+                      className={`rounded-md border px-3 py-2 text-left text-xs transition ${
+                        leccion.id === (leccionActiva?.id || "")
+                          ? "border-[#8c6438] bg-[#e8d4ad] font-semibold text-[#3c2614]"
+                          : "border-[#d6c29f] bg-[#f8f0df] text-[#604a31] hover:bg-[#efe2c7]"
+                      }`}
+                    >
+                      {leccion.titulo}
+                    </button>
+                  ))}
+                </div>
+              )}
 
-              <div className="border border-[#d6c29f] rounded-xl bg-[#f4e9d3] overflow-hidden">
-                <button
-                  onClick={() => setMostrarAuditoria((v) => !v)}
-                  className="w-full px-4 py-3 flex items-center justify-between text-left text-xs font-bold uppercase tracking-wider text-[#5c3a1e] hover:bg-[#ebdcb9] transition"
-                >
-                  <span>
-                    Fuentes verificadas y auditoría ({nodoActivo.estado_auditoria})
-                  </span>
-                  {mostrarAuditoria ? (
-                    <ChevronUp className="w-4 h-4" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4" />
-                  )}
-                </button>
-                {mostrarAuditoria && (
-                  <div className="px-4 pb-4 pt-3 border-t border-[#d6c29f] text-xs space-y-2.5 text-[#4a3520]">
+              {leccionActiva ? (
+                <>
+                  <article
+                    className="capitular-lector space-y-4 text-[15.5px] leading-relaxed text-[#2f2012] [&_h2]:border-t [&_h2]:border-[#e0cfa9] [&_h2]:pt-5 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-[#5c3a1e] [&_blockquote]:rounded-r-lg [&_blockquote]:border-l-4 [&_blockquote]:border-[#b47a28] [&_blockquote]:bg-[#f2e6cb] [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_blockquote]:italic [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_strong]:text-[#1f1308]"
+                    style={{ fontFamily: "var(--font-lora), Georgia, serif" }}
+                  >
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {leccionActiva.contenido_markdown}
+                    </ReactMarkdown>
+                  </article>
+
+                  <div className="overflow-hidden rounded-xl border border-[#d6c29f] bg-[#f4e9d3]">
+                    <button
+                      onClick={() => setMostrarAuditoria((visible) => !visible)}
+                      className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-[#5c3a1e] transition hover:bg-[#ebdcb9]"
+                    >
+                      <span>Fuentes verificadas y auditoría ({leccionActiva.estado_auditoria})</span>
+                      {mostrarAuditoria ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                    </button>
+                    {mostrarAuditoria && (
+                      <div className="space-y-2.5 border-t border-[#d6c29f] px-4 pb-4 pt-3 text-xs text-[#4a3520]">
+                        <div>
+                          <strong>Fuente principal: </strong>
+                          <a
+                            href={leccionActiva.fuente_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 break-all text-[#8c5a2b] hover:underline"
+                          >
+                            {leccionActiva.fuente_url} <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        </div>
+                        <div>
+                          <strong>Caracteres analizados: </strong>
+                          {leccionActiva.caracteres_fuente.toLocaleString()}
+                        </div>
+                        <div>
+                          <strong>Observaciones del auditor:</strong>
+                          <ul className="mt-1 list-disc space-y-1 pl-5">
+                            {leccionActiva.observaciones_auditor.map((observacion, indice) => (
+                              <li key={indice}>{observacion}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <section className="space-y-6" aria-labelledby="proximamente-titulo">
+                  <div className="border-b border-[#dcc9a4] pb-5">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8c6438]">
+                      Contenido en preparación
+                    </p>
+                    <h3
+                      id="proximamente-titulo"
+                      className="mt-2 text-3xl font-bold text-[#3c2614]"
+                      style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
+                    >
+                      Próximamente en N1
+                    </h3>
+                  </div>
+                  <dl className="grid gap-5 sm:grid-cols-2">
                     <div>
-                      <strong>Fuente principal: </strong>
-                      <a
-                        href={nodoActivo.fuente_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#8c5a2b] hover:underline inline-flex items-center gap-1"
-                      >
-                        {nodoActivo.fuente_url} <ExternalLink className="w-3 h-3" />
-                      </a>
+                      <dt className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#8c6438]">Rama</dt>
+                      <dd className="mt-1 text-sm font-medium text-[#3c2614]">{ramaActiva}</dd>
                     </div>
                     <div>
-                      <strong>Caracteres analizados: </strong>
-                      {nodoActivo.caracteres_fuente.toLocaleString()}
+                      <dt className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#8c6438]">Nivel</dt>
+                      <dd className="mt-1 text-sm font-medium text-[#3c2614]">
+                        {nodoActivo.niveles_disponibles.join(" · ") || `N${nodoActivo.nivel || 1}`}
+                      </dd>
                     </div>
-                    <div>
-                      <strong>Observaciones del auditor:</strong>
-                      <ul className="list-disc pl-5 mt-1 space-y-1">
-                        {nodoActivo.observaciones_auditor.map((obs, idx) => (
-                          <li key={idx}>{obs}</li>
+                  </dl>
+                  <div>
+                    <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#5c3a1e]">
+                      Fuentes verificadas
+                    </h4>
+                    {nodoActivo.fuentes_verificadas?.length ? (
+                      <ul className="mt-3 space-y-2 text-sm">
+                        {nodoActivo.fuentes_verificadas.map((fuente) => (
+                          <li key={fuente}>
+                            <a
+                              href={fuente}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-start gap-2 break-all text-[#80542d] hover:underline"
+                            >
+                              <span>{fuente}</span>
+                              <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                            </a>
+                          </li>
                         ))}
                       </ul>
-                    </div>
+                    ) : (
+                      <p className="mt-2 text-sm text-[#76634b]">Aún no hay fuentes verificadas registradas.</p>
+                    )}
                   </div>
-                )}
-              </div>
+                </section>
+              )}
             </div>
 
             <div className="px-7 py-4 border-t border-[#d6c29f] bg-[#f2e5c9] flex items-center justify-between">
@@ -594,19 +674,21 @@ export default function Home() {
               >
                 Cerrar
               </button>
-              <button
-                onClick={() => alternarCompletado(nodoActivo.id)}
-                className={`px-5 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 transition shadow ${
-                  completados.includes(nodoActivo.id)
-                    ? "bg-[#2f6f44] text-white hover:bg-[#255936]"
-                    : "bg-[#5c3a1e] text-[#faf3e3] hover:bg-[#452b16]"
-                }`}
-              >
-                <Check className="w-4 h-4" />
-                {completados.includes(nodoActivo.id)
-                  ? "Lección completada"
-                  : "Marcar como completada"}
-              </button>
+              {leccionActiva && (
+                <button
+                  onClick={() => alternarCompletado(leccionActiva.id)}
+                  className={`flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold shadow transition ${
+                    completados.includes(leccionActiva.id)
+                      ? "bg-[#2f6f44] text-white hover:bg-[#255936]"
+                      : "bg-[#5c3a1e] text-[#faf3e3] hover:bg-[#452b16]"
+                  }`}
+                >
+                  <Check className="h-4 w-4" />
+                  {completados.includes(leccionActiva.id)
+                    ? "Lección completada"
+                    : "Marcar como completada"}
+                </button>
+              )}
             </div>
           </div>
         </div>
