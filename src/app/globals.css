@@ -39,7 +39,7 @@
   font-weight: 700;
 }
 
-.capitular-lector p:first-of-type::first-letter {
+.capitular-lector > p:first-of-type::first-letter {
   font-family: var(--font-cormorant), Georgia, serif;
   float: left;
   font-size: 3.4rem;

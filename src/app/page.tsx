@@ -45,6 +45,21 @@ interface CursoData {
   nodos: NodoCurso[];
 }
 
+interface NodoCursoTanda1 {
+  id: string;
+  titulo: string;
+  nivel: string;
+  estado_auditoria: string;
+  observaciones_auditor: string;
+  fuentes_url: string[];
+  caracteres_fuente: number;
+  contenido_md: string;
+}
+
+interface CursoTanda1Data {
+  nodos: NodoCursoTanda1[];
+}
+
 interface NodoMaestro {
   id: string;
   titulo: string;
@@ -58,6 +73,7 @@ interface NodoMaestro {
   legacy_ids: string[];
   estado_contenido_n1: string;
   fuentes_verificadas?: string[];
+  fuentes_sugeridas?: string[];
 }
 
 interface GrafoData {
@@ -214,6 +230,7 @@ const nodeTypes = { medallon: MedallonNodo };
 
 export default function Home() {
   const [curso, setCurso] = useState<CursoData | null>(null);
+  const [cursoTanda1, setCursoTanda1] = useState<CursoTanda1Data | null>(null);
   const [grafo, setGrafo] = useState<GrafoData | null>(null);
   const [vista, setVista] = useState<"portada" | "menu" | "filosofia">("portada");
   const [completados, setCompletados] = useState<string[]>(() => {
@@ -236,6 +253,11 @@ export default function Home() {
       .then((r) => r.json())
       .then((d: CursoData) => setCurso(d))
       .catch((err) => console.error("Error cargando curso_filosofia_n1.json:", err));
+
+    fetch("/datos/curso_filosofia_v2_tanda1.json")
+      .then((r) => r.json())
+      .then((d: CursoTanda1Data) => setCursoTanda1(d))
+      .catch((err) => console.error("Error cargando curso_filosofia_v2_tanda1.json:", err));
 
     fetch("/datos/grafo_filosofia_v2.json")
       .then((r) => r.json())
@@ -308,16 +330,38 @@ export default function Home() {
     return { flowNodes: nodes, flowEdges: edges };
   }, [grafo, mostrarPuentes]);
 
-  const leccionesNodo = nodoActivo
-    ? nodoActivo.legacy_ids
-        .map((id) => curso?.nodos.find((nodo) => nodo.id === id))
-        .filter((nodo): nodo is NodoCurso => nodo !== undefined)
+  const leccionesNodo: NodoCurso[] = nodoActivo
+    ? (() => {
+        const leccionTanda1 = cursoTanda1?.nodos.find((leccion) => leccion.id === nodoActivo.id);
+        if (leccionTanda1) {
+          return [{
+            id: leccionTanda1.id,
+            titulo: leccionTanda1.titulo,
+            rama: nodoActivo.rama,
+            nivel: Number(leccionTanda1.nivel.replace("N", "")) || 1,
+            prerequisitos: [],
+            fuentes_base: leccionTanda1.fuentes_url,
+            estado_auditoria: leccionTanda1.estado_auditoria,
+            observaciones_auditor: [leccionTanda1.observaciones_auditor],
+            fuente_url: leccionTanda1.fuentes_url[0] || "",
+            caracteres_fuente: leccionTanda1.caracteres_fuente,
+            contenido_markdown: leccionTanda1.contenido_md,
+          }];
+        }
+        return nodoActivo.legacy_ids
+          .map((id) => curso?.nodos.find((nodo) => nodo.id === id))
+          .filter((nodo): nodo is NodoCurso => nodo !== undefined);
+      })()
     : [];
   const leccionActiva =
     leccionesNodo.find((leccion) => leccion.id === leccionSeleccionadaId) || leccionesNodo[0];
   const ramaActiva = nodoActivo
     ? grafo?.ramas.find((rama) => rama.id === nodoActivo.rama)?.nombre || nodoActivo.rama
     : "";
+  const nodosConLeccionActiva = grafo?.nodos.filter((nodo) =>
+    cursoTanda1?.nodos.some((leccion) => leccion.id === nodo.id) ||
+    nodo.legacy_ids.some((id) => curso?.nodos.some((leccion) => leccion.id === id)),
+  ).length || 0;
 
   /* ---------------- PANTALLA 1: PORTADA CÓSMICA ---------------- */
   if (vista === "portada") {
@@ -458,7 +502,7 @@ export default function Home() {
               Filosofía · Árbol maestro
             </h1>
             <p className="text-[11px] text-[#d6be96] mt-0.5">
-              {grafo?.nodos.length || 45} nodos · {completados.length} / {curso?.nodos.length || 15} lecciones completadas
+              {nodosConLeccionActiva} / {grafo?.nodos.length || 45} nodos con lección activa · {completados.length} / {(curso?.nodos.length || 15) + (cursoTanda1?.nodos.length || 8)} lecciones completadas
             </p>
           </div>
         </div>
@@ -476,7 +520,7 @@ export default function Home() {
       </header>
 
       <main className="w-full relative" style={{ height: "calc(100vh - 64px)" }}>
-        {!curso || !grafo ? (
+        {!curso || !cursoTanda1 || !grafo ? (
           <div className="h-full flex items-center justify-center text-[#3c2614] font-serif text-lg">
             Cargando pergaminos...
           </div>
@@ -661,6 +705,20 @@ export default function Home() {
                       </ul>
                     ) : (
                       <p className="mt-2 text-sm text-[#76634b]">Aún no hay fuentes verificadas registradas.</p>
+                    )}
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#5c3a1e]">
+                      Fuentes de referencia por verificar
+                    </h4>
+                    {nodoActivo.fuentes_sugeridas?.length ? (
+                      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#604a31]">
+                        {nodoActivo.fuentes_sugeridas.map((fuente) => (
+                          <li key={fuente}>{fuente}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-2 text-sm text-[#76634b]">Aún no hay referencias sugeridas registradas.</p>
                     )}
                   </div>
                 </section>

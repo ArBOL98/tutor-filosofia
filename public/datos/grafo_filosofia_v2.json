@@ -227,7 +227,7 @@
       "obligatorio_campana": true,
       "prerequisitos": ["tro_06"],
       "conexiones_secundarias": [],
-      "posicion": { "x": 0, "y": 160 },
+      "posicion": { "x": 0, "y": 100 },
       "niveles_disponibles": ["N1", "N2", "N3"],
       "legacy_ids": [],
       "estado_contenido_n1": "pendiente",
